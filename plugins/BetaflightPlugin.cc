@@ -52,6 +52,7 @@ typedef SSIZE_T ssize_t;
 #include <gz/sim/Model.hh>
 #include <gz/sim/Util.hh>
 #include <gz/sim/components/AngularVelocity.hh>
+#include <gz/sim/components/Gravity.hh>
 #include <gz/sim/components/Imu.hh>
 #include <gz/sim/components/Joint.hh>
 #include <gz/sim/components/JointForceCmd.hh>
@@ -729,7 +730,15 @@ void BetaflightPluginPrivate::SendState(EntityComponentManager &_ecm) const
     gzerr << "Unable to get IMU linear acceleration\n";
     return;
   }
+  // The component is the IMU's kinematic acceleration in its own frame, without
+  // gravity. An accelerometer measures specific force, a - g: subtract gravity,
+  // rotated from the world frame into the IMU frame. At rest that reads -g on
+  // the IMU's Z, which points down (FRD), as a real IMU would.
   gz::math::Vector3d linearAccel = accelComp->Data();
+  const auto gravityComp = _ecm.Component<components::Gravity>(worldEntity(_ecm));
+  const gz::math::Vector3d gravityWorld =
+      gravityComp ? gravityComp->Data() : gz::math::Vector3d(0, 0, -9.80665);
+  linearAccel -= worldPose(this->imuEntity, _ecm).Rot().RotateVectorReverse(gravityWorld);
 
   // copy to pkt
   pkt.imuLinearAccelerationXYZ[0] = linearAccel.X();
