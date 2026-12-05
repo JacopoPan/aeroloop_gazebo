@@ -281,7 +281,7 @@ class gz::sim::systems::BetaflightPluginPrivate
   /// \brief Socket handle
   public: int handle;
 
-  /// \brief Offset added to the default ports 9002 (motors) and 9003 (state)
+  /// \brief 10 * instance, added to the default ports 9002 (motors) and 9003 (state)
   public: int portOffset = 0;
 
   /// \brief IMU sensor entity
@@ -370,8 +370,15 @@ void BetaflightPlugin::Configure(const Entity &_entity,
     return;
   }
 
-  // Motors in on 9002 + portOffset, state out to 9003 + portOffset (match the SITL's --port-offset)
-  getSdfParam<int>(_sdf, "portOffset", this->dataPtr->portOffset, 0);
+  // Motors in on 9002 + portOffset, state out to 9003 + portOffset (match the SITL's --instance)
+  int instance = 0;
+  getSdfParam<int>(_sdf, "instance", instance, 0);
+  if (instance < 0 || instance > 99)
+  {
+    gzerr << "instance must be 0 to 99, got " << instance << ", aborting plugin.\n";
+    return;
+  }
+  this->dataPtr->portOffset = 10 * instance;
   if (!this->dataPtr->Bind("127.0.0.1", 9002 + this->dataPtr->portOffset))
   {
     gzerr << "failed to bind with 127.0.0.1:" << 9002 + this->dataPtr->portOffset << ", aborting plugin.\n";
