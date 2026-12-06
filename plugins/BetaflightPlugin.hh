@@ -48,6 +48,8 @@ namespace systems
   /// <imuName>     scoped name for the imu sensor
   /// <connectionTimeoutMaxCount> timeout before giving up on
   ///                             controller synchronization
+  /// <instance>    id to use multiple SITL instances (between 0 and 99)
+  ///               shifts serial and UDP ports by INSTANCE_PORT_STRIDE
   class BetaflightPlugin:
     public System,
     public ISystemConfigure,

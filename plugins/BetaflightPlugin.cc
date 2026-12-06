@@ -69,6 +69,8 @@ typedef SSIZE_T ssize_t;
 
 #define MAX_MOTORS 255
 #define RADSEC2RPM 9.549296585513721
+#define INSTANCE_PORT_STRIDE 10    // per-instance port shift, wider than either SITL block (8 TCP, 4 UDP)
+#define INSTANCE_MAX         99
 
 using namespace gz;
 using namespace sim;
@@ -281,7 +283,7 @@ class gz::sim::systems::BetaflightPluginPrivate
   /// \brief Socket handle
   public: int handle;
 
-  /// \brief 10 * instance, added to the default ports 9002 (motors) and 9003 (state)
+  /// \brief INSTANCE_PORT_STRIDE * instance, added to the default ports 9002 (motors) and 9003 (state)
   public: int portOffset = 0;
 
   /// \brief IMU sensor entity
@@ -373,12 +375,12 @@ void BetaflightPlugin::Configure(const Entity &_entity,
   // Motors in on 9002 + portOffset, state out to 9003 + portOffset (match the SITL's --instance)
   int instance = 0;
   getSdfParam<int>(_sdf, "instance", instance, 0);
-  if (instance < 0 || instance > 99)
+  if (instance < 0 || instance > INSTANCE_MAX)
   {
-    gzerr << "instance must be 0 to 99, got " << instance << ", aborting plugin.\n";
+    gzerr << "instance must be 0 to " << INSTANCE_MAX << ", got " << instance << ", aborting plugin.\n";
     return;
   }
-  this->dataPtr->portOffset = 10 * instance;
+  this->dataPtr->portOffset = INSTANCE_PORT_STRIDE * instance;
   if (!this->dataPtr->Bind("127.0.0.1", 9002 + this->dataPtr->portOffset))
   {
     gzerr << "failed to bind with 127.0.0.1:" << 9002 + this->dataPtr->portOffset << ", aborting plugin.\n";
